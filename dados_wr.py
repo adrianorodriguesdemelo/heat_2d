@@ -1,21 +1,41 @@
 # Bibliotecas
 import numpy as np
+import math
 import sys
 
 # Parametros do Modelo Físico: Condutiviade térmica - K(T) = k0*exp(k1*(T-T1))
 def parametros_fis():
-    rho = 1.0
-    cp = 3.0
-    k0 = 0.5
-    k1 = 0.01
-    T1 = 100.0
-    T0 = 20.0       # CI: Temperatura inicial
-    To = 100.0      # CC Dirichlet: Temperatura no contorno esquerdo
-    qs = 0.0        # CC Neumann: fluxo sul
-    ql = 10.0       # CC Neumann: Fluxo leste
-    qn = 10.0       # CC Neumann: Fluxo norte
-    k0k1 = k0/k1
-    return [rho,cp,k0,k1,T1,qs,ql,qn,k0k1,T0,To]
+    prob = 0            # prob = 0 (Fabricado); prob = 1 (teste)
+    
+    if (prob == 1):
+        rho = 1.0
+        cp = 3.0
+        k0 = 0.5
+        k1 = 0.01
+        T1 = 100.0
+        T0 = 20.0       # CI: Temperatura inicial
+        To = 100.0      # CC Dirichlet: Temperatura no contorno esquerdo
+        qs = 0.0        # CC Neumann: fluxo sul
+        ql = 10.0       # CC Neumann: Fluxo leste
+        qn = 10.0       # CC Neumann: Fluxo norte
+        lx = 4.0        # Comprimento do retângulo (domínio)
+        ly = 4.0        # Altura do retângulo (domínio)
+        k0k1 = k0/k1
+    else:
+        rho = 1.0
+        cp = 1.0
+        k0 = 1.0
+        k1 = -1.0
+        T1 = 0.0
+        T0 = 0.5       # CI: Temperatura inicial
+        To = 0.5       # CC Dirichlet: Temperatura no contorno esquerdo
+        qs = 0.0       # CC Neumann: fluxo sul
+        ql = 0.0       # CC Neumann: Fluxo leste
+        qn = 0.0       # CC Neumann: Fluxo norte
+        lx = 1.0       # Comprimento do retângulo (domínio)
+        ly = 1.0       # Altura do retângulo (domínio)
+        k0k1 = k0/k1
+    return [rho,cp,k0,k1,T1,qs,ql,qn,k0k1,T0,To,lx,ly,prob]
 
 # Parâmetros do modelo numérico
 def parametros_num():
@@ -23,15 +43,13 @@ def parametros_num():
     ni1 = 2             # n de pre-suavisacoes
     ni2 = 2             # n de pos-suavisacoes
     solv = 1            # Solver: 0=Gaus-Seidel; 1=Gauss-Seidel-Red-Black
-    nm = 5              # Número de malhas (>0)
-    lx = 4.0            # Comprimento do retângulo (domínio)
-    ly = 4.0            # Altura do retângulo (domínio)
-    tf = 2.0            # Tempo (final) da simulação
-    nt = 40             # Número de pontos na direção t: use 0 se nt = 2^nm+1
-    tol_mg = 10**(-7)   # Tolerância para o MG ou SG
+    nm = 6              # Número de malhas (>0)
+    tf = 1.0            # Tempo (final) da simulação
+    nt = 0             # Número de pontos na direção t: use 0 se nt = 2^nm+1
+    tol_mg = 10**(-9)   # Tolerância para o MG ou SG
     it_mg = 1000        # Número máximo de iterações para o MG ou SG
     tol_lin = 10**(-7)  # Tolerância para o Newton
-    it_lin = 1          # Número máximo de iterações para as linearizações (Newton) 
+    it_lin = 2          # Número máximo de iterações para as linearizações (Newton) 
 
     if (nt == 0): nt = 2**nm+1
     dt = tf/(nt-1)  # Tamanho do incremento na direção t
@@ -60,7 +78,7 @@ def parametros_num():
     if (syc !=0 and syc !=1):
         print('ATENÇÃO! Ciclo invalido: use 0=SG ou 1=MG!')
         sys.exit()
-    return [syc,solv,nt,nm,lx,ly,tf,dt,tol_mg,tol_lin,it_mg,it_lin,npac,npet,npxy,npe,ni1,ni2]
+    return [syc,solv,nt,nm,tf,dt,tol_mg,tol_lin,it_mg,it_lin,npac,npet,npxy,npe,ni1,ni2]
 
 def coeficientes(lx,ly,npxy,nm,dt,rho,cp,k0k1):
     # Sistema algebrico
@@ -83,7 +101,7 @@ def coeficientes(lx,ly,npxy,nm,dt,rho,cp,k0k1):
     return [ap,awf,aef,awg,aeg,apf,apg,aNT,aqs,aql,aqn]
 
 # Insere as condicoes iniciais, condicoes de contorno e inicializa os vetores
-def condicoes_ini_cont(T0,To,npet,npac,npe,npxy,nt,nm,lx,ly,dt,qs,ql,qn,syc):
+def condicoes_ini_cont(T0,To,npet,npac,npe,npxy,nt,nm,lx,ly,dt,qs,ql,qn,syc,prob):
     nx = 2**nm+1; ny = nx
     dxm1 = (nx-1)/lx; dym1 = (ny-1)/ly 
     aqs = -2.0*dym1
@@ -106,14 +124,28 @@ def condicoes_ini_cont(T0,To,npet,npac,npe,npxy,nt,nm,lx,ly,dt,qs,ql,qn,syc):
         # Inicializa vetor resizuo
         Ta = 0
 
-        for k in range(1,nt):
-            temp = k*dt
-            it = k*npe[0]
-            for i in range(ny):
-                iy = it + i*nx
-                for j in range(nx):
-                    ix = iy + j
-                    Q[ix] = 3.0*temp*np.exp(-temp)*(1+5*x[j]+y[i]+10*x[j]*y[i])
+        if (prob == 0): # Problema Fabricado
+            c0, c1, c2 = 1.5*math.pi, 0.5*math.pi, 2.0*math.pi
+            c3, c4 = (c1+c2)**2, np.exp(-0.5)
+            for k in range(1,nt):
+                temp = k*dt
+                c5 = 1.5*np.exp(-temp)
+                it = k*npe[0]
+                for i in range(ny):
+                    iy = it + i*nx
+                    for j in range(nx):
+                        ix = iy + j
+                        aux = c5*np.cos(c0*x[j]+c1)*np.cos(c2*y[i])
+                        Q[ix] = aux*((temp-1.0)/(temp*aux+c4)-temp*c3)
+        else:   # Problema teste
+            for k in range(1,nt):
+                temp = k*dt
+                it = k*npe[0]
+                for i in range(ny):
+                    iy = it + i*nx
+                    for j in range(nx):
+                        ix = iy + j
+                        Q[ix] = 3.0*temp*np.exp(-temp)*(1+5*x[j]+y[i]+10*x[j]*y[i])
         # Ajusta o termo fonte a condicao de Neumann
         for k in range(1,nt):
             inis = npe[0]*k+1; fims = inis+nx-3
@@ -147,14 +179,28 @@ def condicoes_ini_cont(T0,To,npet,npac,npe,npxy,nt,nm,lx,ly,dt,qs,ql,qn,syc):
         # Vetor para armazenamento da solucao
         Ta = np.zeros((fim,1))
 
-        for k in range(1,nt):
-            temp = k*dt
-            it = ini+k*npemf
-            for i in range(ny):
-                iy = it + i*nx
-                for j in range(nx):
-                    ix = iy + j
-                    Q[ix] = 3.0*temp*np.exp(-temp)*(1+5*x[j]+y[i]+10*x[j]*y[i])
+        if (prob == 0): # Problema Fabricado
+            c0, c1, c2 = 1.5*math.pi, 0.5*math.pi, 2.0*math.pi
+            c3, c4 = (c1+c2)**2, np.exp(-0.5)
+            for k in range(1,nt):
+                temp = k*dt
+                c5 = 1.5*np.exp(-temp)
+                it = ini+k*npemf
+                for i in range(ny):
+                    iy = it + i*nx
+                    for j in range(nx):
+                        ix = iy + j
+                        aux = c5*np.cos(c0*x[j]+c1)*np.cos(c2*y[i])
+                        Q[ix] = aux*((temp-1.0)/(temp*aux+c4)-temp*c3)
+        else:
+            for k in range(1,nt):
+                temp = k*dt
+                it = ini+k*npemf
+                for i in range(ny):
+                    iy = it + i*nx
+                    for j in range(nx):
+                        ix = iy + j
+                        Q[ix] = 3.0*temp*np.exp(-temp)*(1+5*x[j]+y[i]+10*x[j]*y[i])
         
         # Ajusta o termo fonte a condicao de Neumann
         nxmg = npxy[nm-1]; nymg = nxmg

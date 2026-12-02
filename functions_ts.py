@@ -1,12 +1,32 @@
 import numpy as np
+import math
 
 # Fonte de calor
-def calcula_Q(Qf,temp,xf,yf,nxf,nyf):
-    for j in range(nxf):
-        for i in range(nyf):
-            Qf[i,j] = 5*xf[j]+yf[i]+10*xf[j]*yf[i]
-    Qf = 3.0*temp*np.exp(-temp)*(1.0+Qf)
+def calcula_Q(prob,Qf,temp,xf,yf,nxf,nyf):
+    if (prob == 1): # problema padrão
+        for j in range(nxf):
+            for i in range(nyf):
+                Qf[i,j] = 5*xf[j]+yf[i]+10*xf[j]*yf[i]
+        Qf = 3.0*temp*np.exp(-temp)*(1.0+Qf)
+    else:       # Problema fabricado
+        c0, c1, c2 = 1.5*math.pi, 0.5*math.pi, 2.0*math.pi
+        c3, c4, c5 = (c1+c2)**2, np.exp(-0.5), 1.5*np.exp(-temp)
+        for j in range(nxf):
+            for i in range(nyf):
+                aux = c5*np.cos(c0*xf[j]+c1)*np.cos(c2*yf[i])
+                Qf[i,j] = aux*((temp-1.0)/(temp*aux+c4)-temp*c3)
     return Qf
+
+# Solução analítica: problema fabricado
+
+def solucao(Ta,xf,yf,nxf,nyf,temp):
+
+    c0, c1, c2 = 1.5*temp*np.exp(-temp), 1.5*math.pi, 0.5*math.pi
+    c3, c4 = 2.0*math.pi, np.exp(-0.5)
+    for i in range(nyf):
+        for j in range(nxf):
+            Ta[i,j] = -math.log(c0*np.cos(c1*xf[j]+c2)*np.cos(c3*yf[i])+c4)
+    return Ta
 
 # Solver de Newton
 def resolve_newton(Tnf,T1f,fontef,k1f,a0f,a1f,tolf,it_mf):

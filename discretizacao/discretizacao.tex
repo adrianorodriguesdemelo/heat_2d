@@ -264,9 +264,9 @@ ou seja,
 
 \section{Caso concreto com condutividade térmica exponencial}
 
-Adotando condutividade térmica exponencial: $K(T) = \kappa_0e^{\kappa_1(T - T_0)}$, então:
+Adotando condutividade térmica exponencial: $K(T) = \kappa_0e^{\kappa_1(T - T_r)}$, então:
 \begin{eqnarray*}
-	f(T) &=& \int\left(\kappa_0e^{\kappa_1(T - T_0)}\frac{\partial T}{\partial x}\right)dx = \frac{\kappa_0}{\kappa_1} \int \frac{\partial }{\partial x}\left(e^{\kappa_1(T - T_0)}\right)dx = \frac{\kappa_0}{\kappa_1} e^{\kappa_1(T - T_0)} = \frac{1}{\kappa_1}K(T), \\
+	f(T) &=& \int\left(\kappa_0e^{\kappa_1(T - T_r)}\frac{\partial T}{\partial x}\right)dx = \frac{\kappa_0}{\kappa_1} \int \frac{\partial }{\partial x}\left(e^{\kappa_1(T - T_r)}\right)dx = \frac{\kappa_0}{\kappa_1} e^{\kappa_1(T - T_r)} = \frac{1}{\kappa_1}K(T), \\
 	g(T) &=& f(T),
 \end{eqnarray*}
 Com isso:
@@ -274,8 +274,29 @@ Com isso:
 	\displaystyle \frac{\rho c_p}{\Delta t}T_{j,i}^{\nu,n} + \frac{2\kappa_0}{ \kappa_1} \left( \frac{1}{\Delta x^2} + \frac{1}{\Delta y^2}\right) \tilde{K}_{j,i}^{\nu,n} = \frac{\rho c_p}{\Delta t}T_{j,i}^{\nu,n-1} + \displaystyle\frac{ \kappa_0 }{\kappa_1 \Delta x^2} \tilde{K}_{j+1,i}^{\nu-l,n} + \frac{\kappa_0}{\kappa_1 \Delta x^2} \tilde{K}_{j-1,i}^{\nu-l,n} + \\
 	\frac{ \kappa_0 }{\kappa_1\Delta y^2} \tilde{K}_{j,i+1}^{\nu-l,n} + \frac{ \kappa_0 }{\kappa_1\Delta y^2} \tilde{K}_{j,i-1}^{\nu-l,n} + Q_{j,i}^{\nu,n}, \quad l = \left\{\begin{array}{cl} 1, & \mbox{se $i+j$ é par,} \\ 0, & \mbox{se $i+j$ é ímpar.} \end{array} \right.
 \end{multline}
-em que $\tilde{K}_{j,i} = e^{\kappa_1(T_{j,i}-T_0)}$. Os coeficientes são então:
+em que $\tilde{K}_{j,i} = e^{\kappa_1(T_{j,i}-T_r)}$. Os coeficientes são então:
 \begin{eqnarray*}
 	a_p = \frac{\rho c_p}{\Delta t}, \quad a_{pf} = \frac{2\kappa_0}{ \kappa_1 \Delta x^2}, \quad  a_{pg} = \frac{2\kappa_0}{\kappa_1\Delta y^2}, \quad a_{ef} = a_{wf} = \frac{ \kappa_0 }{\kappa_1 \Delta x^2} , \quad a_{eg} = a_{wg} = \frac{ \kappa_0 }{\kappa_1 \Delta y^2}
 \end{eqnarray*}
+
+\section{Solução fabricada}
+
+Para a elaboração da solução fabricada, utilizou-se os seguintes valores numéricos:
+
+\begin{itemize}
+	\item Domínio: $L_x = L_y = 1$;
+	\item Condutividade térmica: $\kappa_0 = 1$, $\kappa_1 = -1$, $T_r = 0$;
+	\item Parâmetros físicos: $\rho = c_p = 1$;
+	\item Condições de contorno: $q_s = q_l = q_n = 0$, $T_o = 0,5$;
+	\item Condição inicial: $T_0 = 0,5$.
+\end{itemize}
+
+Com esses parâmetros fixos, a solução da EDP e seu respectivo termo fonte são, respectivamente:
+\begin{equation*}
+	T(x,y,t) = \ln \left( t\phi(x,y,t)+e^{-0,5}\right)^{-1} \quad \mbox{e}\quad Q(x,y,t) = \phi(x,y,t)\left[ \frac{t-1}{t\phi(x,y,t)+e^{-0,5}} - \left(\frac{5\pi}{2} \right)^2t \right],
+\end{equation*}
+em que:
+\begin{equation*}
+	\phi(x,y,t) = \frac{3}{2}e^{-t}\cos\left( \frac{3\pi}{2}x+\frac{\pi}{2} \right) \cos\left(2\pi y\right).
+\end{equation*}
 \end{document} 

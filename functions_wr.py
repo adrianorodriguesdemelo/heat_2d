@@ -1,5 +1,17 @@
 import numpy as np
+import math
 import sys
+
+# Solução analítica: problema fabricado
+def solucao(Ta,xf,yf,nxf,nyf,temp):
+    c0, c1, c2 = 1.5*temp*np.exp(-temp), 1.5*math.pi, 0.5*math.pi
+    c3, c4 = 2.0*math.pi, np.exp(-0.5)
+    for i in range(nyf):
+        ix = i*nxf
+        for j in range(nxf):
+            jy = ix+j
+            Ta[jy] = -math.log(c0*np.cos(c1*xf[j]+c2)*np.cos(c3*yf[i])+c4)
+    return Ta
 
 # Solver de Newton
 def resolve_newton(Tnf,T1f,fontef,k1f,a0f,a1f,tolf,it_mf):
